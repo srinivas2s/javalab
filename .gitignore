@@ -1,0 +1,25 @@
+# Build & IDE
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+*.iml
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+
+# Local databases & secrets
+.local-data/
+*.mv.db
+*.trace.db
+.env
+.env.local
+application-override.yml
+application-secrets.yml
+config/application-local-secrets.yml
+
+# OS
+.DS_Store
+Thumbs.db

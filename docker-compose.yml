@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: javalab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-javalab}
+      POSTGRES_USER: ${DB_USERNAME:-javalab}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env or environment}
+    ports:
+      - "5432:5432"
+    volumes:
+      - javalab_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-javalab} -d ${POSTGRES_DB:-javalab}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  javalab_pgdata:
