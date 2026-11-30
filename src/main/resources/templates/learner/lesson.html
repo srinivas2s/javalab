@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head(${lesson.title})}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('roadmap')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <nav aria-label="Breadcrumb" style="font-size:0.86rem;" class="muted">
+            <a th:href="@{/roadmap}">Roadmap</a> /
+            <a th:href="@{/topics/{slug}(slug=${lesson.topicSlug})}" th:text="${lesson.topicTitle}">Topic</a> /
+            <strong th:text="${lesson.title}">Lesson</strong>
+        </nav>
+
+        <!-- Lesson Hero -->
+        <section class="card">
+            <div class="card-header-row" style="flex-wrap:wrap;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <span class="badge badge-coral" th:text="${lesson.moduleName}">Module</span>
+                    <span class="badge badge-neutral" th:text="${lesson.estimatedMinutes} + ' min read'">8 min read</span>
+                    <span id="lesson-status-badge" class="badge"
+                          th:classappend="${lesson.completed} ? ' badge-success' : ' badge-gold'"
+                          th:text="${lesson.completed} ? 'Completed' : 'In Progress'">In Progress</span>
+                </div>
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        th:classappend="${lesson.bookmarked} ? ' bookmarked' : ''"
+                        data-bookmark-btn
+                        data-target-type="LESSON"
+                        th:attr="data-target-id=${lesson.id},data-bookmark-id=${lesson.bookmarkId},aria-pressed=${lesson.bookmarked}">
+                    <span data-bookmark-label th:text="${lesson.bookmarked} ? 'Bookmarked' : 'Bookmark Lesson'">Bookmark Lesson</span>
+                </button>
+            </div>
+
+            <h1 class="page-title" th:text="${lesson.title}">Lesson Title</h1>
+            <p class="page-subtitle" th:text="${lesson.summary}">Summary</p>
+        </section>
+
+        <!-- What you'll learn -->
+        <section class="card" style="border-left:4px solid var(--gold);">
+            <h2 class="card-title" style="margin-bottom:10px;">What you'll learn</h2>
+            <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;">
+                <li th:each="obj : ${lesson.objectives}" th:text="${obj}">Objective</li>
+            </ul>
+        </section>
+
+        <!-- Lesson Content Sections -->
+        <article class="card" th:each="sec : ${lesson.sections}">
+            <h2 class="card-title" style="font-size:1.18rem;margin-bottom:10px;" th:text="${sec.heading}">Section Heading</h2>
+            <p th:each="para : ${sec.paragraphs}" th:text="${para}" style="margin:0 0 12px;color:var(--text-secondary);">Paragraph</p>
+
+            <div class="code-card" th:if="${sec.codeSnippet != null}">
+                <div class="code-card-header">
+                    <span th:text="${sec.codeTitle ?: 'Example.java'}">Example.java</span>
+                    <button type="button" class="copy-code-btn" data-copy-code aria-label="Copy Java code">Copy</button>
+                </div>
+                <pre class="code-pre"><code data-java-code th:text="${sec.codeSnippet}"></code></pre>
+            </div>
+
+            <div th:if="${sec.calloutText != null}" class="alert"
+                 th:classappend="${sec.calloutType == 'warning'} ? ' alert-error' : ' alert-info'"
+                 style="margin-top:14px;margin-bottom:0;">
+                <strong th:text="${sec.calloutType == 'warning'} ? 'Watch out:' : 'Pro tip:'">Tip:</strong>
+                <span th:text="${sec.calloutText}">Callout</span>
+            </div>
+        </article>
+
+        <!-- Inline Quick Knowledge Check -->
+        <section class="card">
+            <div class="card-header-row">
+                <div>
+                    <span class="badge badge-teal">Quick Knowledge Check</span>
+                    <h2 class="card-title" style="margin-top:8px;" th:text="${lesson.knowledgeCheckPrompt}">Question</h2>
+                </div>
+                <span th:if="${lesson.knowledgeCheckPassed}" class="badge badge-success">Checked</span>
+            </div>
+
+            <div class="code-card" th:if="${lesson.knowledgeCheckCode != null}">
+                <div class="code-card-header">
+                    <span>Snippet.java</span>
+                    <button type="button" class="copy-code-btn" data-copy-code aria-label="Copy snippet">Copy</button>
+                </div>
+                <pre class="code-pre"><code data-java-code th:text="${lesson.knowledgeCheckCode}"></code></pre>
+            </div>
+
+            <form id="knowledge-check-form" th:attr="data-lesson-id=${lesson.id}">
+                <div class="option-list">
+                    <label class="option-card" th:each="opt : ${lesson.knowledgeCheckOptions}">
+                        <input type="radio" name="kcOption" th:value="${opt.key}" style="margin-top:4px;">
+                        <span><strong th:text="${opt.key} + '.'">A.</strong> <span th:text="${opt.text}">Choice</span></span>
+                    </label>
+                </div>
+                <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary btn-sm">Check Answer</button>
+                </div>
+            </form>
+            <div id="kc-feedback" class="alert" style="margin-top:14px;margin-bottom:0;" hidden role="status"></div>
+        </section>
+
+        <!-- Completion & Navigation Footer -->
+        <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a th:if="${lesson.previousLessonId != null}" th:href="@{/lessons/{id}(id=${lesson.previousLessonId})}" class="btn btn-secondary btn-sm">
+                    &larr; <span th:text="${lesson.previousLessonTitle}">Prev</span>
+                </a>
+                <a th:if="${lesson.nextLessonId != null}" th:href="@{/lessons/{id}(id=${lesson.nextLessonId})}" class="btn btn-secondary btn-sm">
+                    <span th:text="${lesson.nextLessonTitle}">Next</span> &rarr;
+                </a>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <form th:action="@{/lessons/{id}/complete(id=${lesson.id})}" method="post" style="margin:0;">
+                    <input type="hidden" name="completed" th:value="${!lesson.completed}">
+                    <button id="lesson-complete-btn"
+                            type="submit"
+                            th:class="${lesson.completed} ? 'btn btn-secondary' : 'btn btn-accent'"
+                            th:attr="data-lesson-id=${lesson.id},data-completed=${lesson.completed}"
+                            th:text="${lesson.completed} ? 'Completed — Undo' : 'Mark Lesson Complete'">
+                        Mark Lesson Complete
+                    </button>
+                </form>
+                <a th:if="${lesson.quizId != null}" th:href="@{/practice/{id}(id=${lesson.quizId})}" class="btn btn-primary">
+                    Practice Topic Quiz
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

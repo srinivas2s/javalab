@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Profile & Preferences')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('profile')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Profile &amp; Preferences</h1>
+                <p class="page-subtitle">Personalize your display name, Java learning goal, daily target, and appearance theme.</p>
+            </div>
+        </header>
+
+        <div th:if="${saved}" class="alert alert-success" role="status">
+            Your profile and learning preferences have been saved.
+        </div>
+
+        <section class="grid grid-dashboard-top">
+            <article class="card">
+                <h2 class="card-title" style="margin-bottom:16px;">Learner Settings</h2>
+                <form th:action="@{/profile}" th:object="${profileForm}" method="post" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="prof-name">Display name</label>
+                        <input id="prof-name" type="text" th:field="*{displayName}" class="input" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="prof-goal">Current learning goal</label>
+                        <input id="prof-goal" type="text" th:field="*{learningGoal}" class="input" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('learningGoal')}" th:errors="*{learningGoal}"></span>
+                    </div>
+
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="prof-minutes">Daily study target (minutes)</label>
+                            <input id="prof-minutes" type="number" min="5" max="240" th:field="*{dailyGoalMinutes}" class="input" required>
+                            <span class="field-error" th:if="${#fields.hasErrors('dailyGoalMinutes')}" th:errors="*{dailyGoalMinutes}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="prof-theme">Preferred theme</label>
+                            <select id="prof-theme" th:field="*{theme}" class="select">
+                                <option th:each="t : ${themes}" th:value="${t.name()}" th:text="${t.name() == 'LIGHT' ? 'Light (Warm Coral)' : 'Dark (Espresso Slate)'}"></option>
+                            </select>
+                            <span class="field-error" th:if="${#fields.hasErrors('theme')}" th:errors="*{theme}"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Save Preferences</button>
+                </form>
+            </article>
+
+            <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+                <div>
+                    <span class="badge badge-neutral">Account Summary</span>
+                    <h2 class="card-title" style="margin-top:10px;" th:text="${profile.displayName}">Learner</h2>
+                    <p class="muted" style="margin:4px 0 12px;" th:text="${profile.email}">email</p>
+                    <div class="card-soft">
+                        <div class="muted" style="font-size:0.82rem;">Member since</div>
+                        <strong th:text="${dateFmt.date(profile.createdAt)}">Date</strong>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="muted" style="font-size:0.86rem;margin:0 0 10px;">
+                        Need to switch accounts or finish your study session on a shared device?
+                    </p>
+                    <form th:action="@{/logout}" method="post" style="margin:0;">
+                        <button type="submit" class="btn btn-secondary" style="width:100%;">Sign out of JavaLab</button>
+                    </form>
+                </div>
+            </article>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

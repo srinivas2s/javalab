@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head(${detail.topic.title})}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('roadmap')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <nav aria-label="Breadcrumb" style="font-size:0.86rem;" class="muted">
+            <a th:href="@{/roadmap}">Roadmap</a> / <span th:text="${detail.topic.moduleName}">Module</span> / <strong th:text="${detail.topic.title}">Topic</strong>
+        </nav>
+
+        <section class="card">
+            <div class="card-header-row">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <span class="badge badge-coral" th:text="${detail.topic.moduleName}">Module</span>
+                    <span class="badge badge-gold" th:text="${detail.topic.difficultyLabel}">Beginner</span>
+                    <span class="badge badge-neutral" th:text="${detail.topic.estimatedMinutes} + ' min'">15 min</span>
+                </div>
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        th:classappend="${detail.topic.bookmarked} ? ' bookmarked' : ''"
+                        data-bookmark-btn
+                        data-target-type="TOPIC"
+                        th:attr="data-target-id=${detail.topic.id},data-bookmark-id=${detail.topic.bookmarkId},aria-pressed=${detail.topic.bookmarked}">
+                    <span data-bookmark-label th:text="${detail.topic.bookmarked} ? 'Bookmarked' : 'Bookmark Topic'">Bookmark Topic</span>
+                </button>
+            </div>
+
+            <h1 class="page-title" th:text="${detail.topic.title}">Topic Title</h1>
+            <p class="page-subtitle" th:text="${detail.topic.description}">Description</p>
+            <p th:if="${detail.topic.prerequisiteTitle != null}" class="muted" style="margin:10px 0 0;font-size:0.88rem;">
+                Recommended prerequisite:
+                <a th:href="@{/topics/{slug}(slug=${detail.topic.prerequisiteSlug})}" style="color:var(--accent-ink);font-weight:700;" th:text="${detail.topic.prerequisiteTitle}">Prev</a>
+            </p>
+        </section>
+
+        <section class="grid grid-dashboard-mid">
+            <article class="card">
+                <h2 class="card-title" style="margin-bottom:14px;">Lessons in this topic</h2>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="card-soft" th:each="lesson : ${detail.lessons}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <div style="flex:1;min-width:220px;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <strong th:text="${lesson.sortOrder} + '. ' + ${lesson.title}">1. Lesson</strong>
+                                <span th:if="${lesson.completed}" class="badge badge-success">Completed</span>
+                                <span th:if="${!lesson.completed && lesson.inProgress}" class="badge badge-gold">In Progress</span>
+                            </div>
+                            <p class="muted" style="margin:4px 0 0;font-size:0.86rem;" th:text="${lesson.summary}">Summary</p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="muted" style="font-size:0.82rem;" th:text="${lesson.estimatedMinutes} + ' min'">8 min</span>
+                            <a th:href="@{/lessons/{id}(id=${lesson.id})}" class="btn btn-primary btn-sm"
+                               th:text="${lesson.completed} ? 'Review' : 'Open Lesson'">Open</a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <article class="card" th:if="${detail.quiz != null}" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                <div>
+                    <span class="badge badge-gold">Topic Practice Quiz</span>
+                    <h2 class="card-title" style="margin-top:10px;" th:text="${detail.quiz.title}">Quiz Title</h2>
+                    <p class="muted" style="margin:6px 0 12px;font-size:0.9rem;" th:text="${detail.quiz.description}">Desc</p>
+                    <div class="muted" style="font-size:0.84rem;">
+                        <span th:text="${detail.quiz.questionCount} + ' questions'">4 questions</span> •
+                        <span th:text="'Pass score: ' + ${detail.quiz.passPercentage} + '%'">70%</span> •
+                        <span th:text="${detail.quiz.attemptCount} + ' attempts'">0 attempts</span>
+                    </div>
+                </div>
+                <a th:href="@{/practice/{id}(id=${detail.quiz.id})}" class="btn btn-accent">Start Practice Quiz</a>
+            </article>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

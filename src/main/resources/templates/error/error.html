@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body data-authenticated="false">
+
+<header th:replace="~{fragments/layout :: publicHeader(false)}"></header>
+
+<main class="auth-wrap">
+    <section class="card auth-card" style="text-align:center;">
+        <span class="badge badge-coral" th:text="'HTTP ' + ${statusCode}">Error</span>
+        <h1 class="page-title" style="margin-top:12px;" th:text="${errorTitle}">Something went wrong</h1>
+        <p class="page-subtitle" style="margin:10px 0 22px;" th:text="${errorMessage}">An unexpected error occurred.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a th:href="@{/dashboard}" class="btn btn-primary">Go to Dashboard</a>
+            <a th:href="@{/}" class="btn btn-secondary">Back to Home</a>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
