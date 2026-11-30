@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body data-authenticated="false">
+
+<header th:replace="~{fragments/layout :: publicHeader(false)}"></header>
+
+<main class="auth-wrap">
+    <section class="card auth-card">
+        <span class="badge badge-coral">Welcome back</span>
+        <h1 class="page-title" style="margin-top:10px;">Sign in to JavaLab</h1>
+        <p class="page-subtitle" style="margin-bottom:20px;">Pick up your Java roadmap, quizzes, and bookmarks right where you left off.</p>
+
+        <div th:if="${loginError}" class="alert alert-error" role="alert">
+            Invalid email address or password. Please check your details and try again.
+        </div>
+        <div th:if="${loggedOut}" class="alert alert-info" role="status">
+            You have signed out cleanly. See you next study session!
+        </div>
+        <div th:if="${justRegistered}" class="alert alert-success" role="status">
+            Account created! Sign in with your email and password below to start learning.
+        </div>
+
+        <form th:action="@{/login}" method="post" novalidate>
+            <div class="form-group">
+                <label class="form-label" for="login-email">Email address</label>
+                <input id="login-email" name="email" type="email" class="input" autocomplete="email" required placeholder="you@example.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="login-password">Password</label>
+                <input id="login-password" name="password" type="password" class="input" autocomplete="current-password" required placeholder="Enter your password">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Sign in</button>
+        </form>
+
+        <div th:if="${demoConfigured}" class="card-soft" style="margin-top:18px;">
+            <div style="font-size:0.86rem;font-weight:700;margin-bottom:6px;">Local Demo Learner Configured</div>
+            <p class="muted" style="font-size:0.82rem;margin:0 0 10px;">
+                Sign in immediately with the configured local demo account (<span th:text="${demoEmail}">demo</span>).
+            </p>
+            <form th:action="@{/login}" method="post">
+                <input type="hidden" name="email" th:value="${demoEmail}">
+                <input type="hidden" name="password" th:value="${demoPassword}">
+                <button type="submit" class="btn btn-secondary btn-sm" style="width:100%;">Sign in as Demo Learner</button>
+            </form>
+        </div>
+
+        <p class="muted" style="text-align:center;margin:18px 0 0;font-size:0.9rem;">
+            New to JavaLab? <a th:href="@{/register}" style="color:var(--accent-ink);font-weight:700;">Create an account</a>
+        </p>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

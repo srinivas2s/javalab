@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' — JavaLab'">JavaLab</title>
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/javalab.css}">
+    <script th:inline="javascript">
+        (function () {
+            var serverTheme = /*[[${currentTheme}]]*/ 'light';
+            var isAuthed = /*[[${isAuthenticated}]]*/ false;
+            if (!isAuthed) {
+                try {
+                    var stored = localStorage.getItem('javalab-theme');
+                    if (stored === 'dark' || stored === 'light') {
+                        serverTheme = stored;
+                    }
+                } catch (e) {}
+            }
+            document.documentElement.setAttribute('data-theme', serverTheme || 'light');
+        })();
+    </script>
+</head>
+
+<header th:fragment="publicHeader(signedIn)" class="public-header">
+    <a th:href="@{/}" class="brand" aria-label="JavaLab Home">
+        <span class="brand-mark" aria-hidden="true">{J}</span>
+        <span>JavaLab</span>
+    </a>
+    <nav class="public-nav" aria-label="Primary navigation">
+        <a th:href="@{/#roadmap-preview}" class="btn btn-ghost btn-sm">Curriculum</a>
+        <a th:href="@{/#features}" class="btn btn-ghost btn-sm">How it works</a>
+        <button type="button" class="btn btn-secondary btn-sm" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+            <span data-theme-label>Dark mode</span>
+        </button>
+        <a th:if="${!signedIn}" th:href="@{/login}" class="btn btn-secondary btn-sm">Sign in</a>
+        <a th:if="${!signedIn}" th:href="@{/register}" class="btn btn-primary btn-sm">Get started free</a>
+        <a th:if="${signedIn}" th:href="@{/dashboard}" class="btn btn-primary btn-sm">Go to Dashboard</a>
+    </nav>
+</header>
+
+<div th:fragment="mobileTopbar" class="mobile-topbar">
+    <a th:href="@{/dashboard}" class="brand">
+        <span class="brand-mark" aria-hidden="true">{J}</span>
+        <span>JavaLab</span>
+    </a>
+    <div class="mobile-topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+            <span data-theme-label>Dark mode</span>
+        </button>
+        <button type="button" id="mobile-menu-toggle" class="btn-icon" aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<div th:fragment="drawerBackdrop" id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+<aside th:fragment="sidebar(activeNav)" id="app-sidebar" class="sidebar" aria-label="Workspace navigation">
+    <div>
+        <a th:href="@{/dashboard}" class="brand">
+            <span class="brand-mark" aria-hidden="true">{J}</span>
+            <span>JavaLab</span>
+        </a>
+        <ul class="nav-list">
+            <li>
+                <a th:href="@{/dashboard}" class="nav-link" th:classappend="${activeNav == 'dashboard'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/roadmap}" class="nav-link" th:classappend="${activeNav == 'roadmap'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l3 6 3-6h6"/><path d="M4 18h16"/></svg>
+                    <span>Roadmap</span>
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/practice}" class="nav-link" th:classappend="${activeNav == 'practice'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Practice</span>
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/progress}" class="nav-link" th:classappend="${activeNav == 'progress'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+                    <span>Progress</span>
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/bookmarks}" class="nav-link" th:classappend="${activeNav == 'bookmarks'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                    <span>Bookmarks</span>
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/profile}" class="nav-link" th:classappend="${activeNav == 'profile'} ? ' active' : ''">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Profile</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <span class="avatar-dot" th:text="${!#strings.isEmpty(currentUserDisplayName) ? #strings.toUpperCase(#strings.substring(currentUserDisplayName, 0, 1)) : 'J'}">J</span>
+            <div class="sidebar-user-meta">
+                <div class="sidebar-user-name" th:text="${!#strings.isEmpty(currentUserDisplayName) ? currentUserDisplayName : 'Java Learner'}">Learner</div>
+                <div class="sidebar-user-role">Java 21 Track</div>
+            </div>
+        </div>
+        <div class="sidebar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" data-theme-toggle aria-label="Toggle color theme" aria-pressed="false">
+                <span data-theme-label>Dark mode</span>
+            </button>
+            <form th:action="@{/logout}" method="post" style="margin:0;">
+                <button type="submit" class="btn btn-ghost btn-sm" aria-label="Sign out">Sign out</button>
+            </form>
+        </div>
+    </div>
+</aside>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/javalab.js}" defer></script>
+</th:block>
+
+</html>

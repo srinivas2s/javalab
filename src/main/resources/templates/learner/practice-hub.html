@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Practice Quizzes')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('practice')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Practice &amp; Quizzes</h1>
+                <p class="page-subtitle">Test recall across multiple-choice, output-prediction, bug-finding, and short-answer drills.</p>
+            </div>
+        </header>
+
+        <!-- Weak areas highlight if real missed questions exist -->
+        <section th:if="${!#lists.isEmpty(recommendedReviews)}" class="card" style="border-left:4px solid var(--accent);">
+            <div class="card-header-row" style="margin-bottom:8px;">
+                <h2 class="card-title">Recommended Quizzes to Revisit</h2>
+                <a th:href="@{/progress}" class="btn btn-ghost btn-sm">Full Analysis</a>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a th:each="rec : ${recommendedReviews}" th:if="${rec.quizId != null}"
+                   th:href="@{/practice/{id}(id=${rec.quizId})}" class="btn btn-secondary btn-sm">
+                    <span th:text="${rec.topicTitle}">Topic</span>
+                    <span class="badge badge-coral" th:text="${rec.badgeLabel}">Review</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Filter bar -->
+        <section class="card">
+            <form th:action="@{/practice}" method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+                <div class="form-group" style="min-width:180px;margin-bottom:0;">
+                    <label class="form-label" for="practice-diff">Difficulty</label>
+                    <select id="practice-diff" name="difficulty" class="select">
+                        <option value="">All levels</option>
+                        <option th:each="diff : ${difficulties}" th:value="${diff.name()}" th:text="${diff.label}" th:selected="${selectedDifficulty == diff.name()}"></option>
+                    </select>
+                </div>
+                <div class="form-group" style="min-width:180px;margin-bottom:0;">
+                    <label class="form-label" for="practice-status">Attempt status</label>
+                    <select id="practice-status" name="status" class="select">
+                        <option value="">All quizzes</option>
+                        <option value="UNATTEMPTED" th:selected="${selectedStatus == 'UNATTEMPTED'}">Not attempted</option>
+                        <option value="PASSED" th:selected="${selectedStatus == 'PASSED'}">Passed</option>
+                        <option value="NEEDS_REVIEW" th:selected="${selectedStatus == 'NEEDS_REVIEW'}">Needs review (&lt; pass)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a th:href="@{/practice}" class="btn btn-secondary">Reset</a>
+            </form>
+        </section>
+
+        <section class="grid grid-3">
+            <article class="card" th:each="quiz : ${quizzes}" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                <div>
+                    <div class="card-header-row" style="margin-bottom:8px;">
+                        <span class="badge"
+                              th:classappend="${quiz.difficulty.name() == 'BEGINNER'} ? ' badge-teal' : (${quiz.difficulty.name() == 'INTERMEDIATE'} ? ' badge-gold' : ' badge-coral')"
+                              th:text="${quiz.difficultyLabel}">Beginner</span>
+                        <span th:if="${quiz.bestPercentage != null}"
+                              class="badge"
+                              th:classappend="${quiz.bestPercentage >= quiz.passPercentage} ? ' badge-success' : ' badge-coral'"
+                              th:text="'Best: ' + ${quiz.bestPercentage} + '%'">Best</span>
+                    </div>
+                    <h2 class="card-title" th:text="${quiz.title}">Quiz Title</h2>
+                    <p class="muted" style="margin:6px 0 10px;font-size:0.88rem;" th:text="${quiz.description}">Description</p>
+                    <div class="muted" style="font-size:0.82rem;">
+                        <span th:text="${quiz.questionCount} + ' questions'">4 questions</span> •
+                        <span th:text="${quiz.estimatedMinutes} + ' min'">5 min</span> •
+                        <span th:text="${quiz.attemptCount} + ' attempts'">0 attempts</span>
+                    </div>
+                </div>
+                <a th:href="@{/practice/{id}(id=${quiz.id})}" class="btn btn-primary btn-sm"
+                   th:text="${quiz.attemptCount > 0} ? 'Retry Quiz' : 'Start Quiz'">Start Quiz</a>
+            </article>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

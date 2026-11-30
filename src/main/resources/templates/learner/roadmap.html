@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Java Roadmap')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('roadmap')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Java Learning Roadmap</h1>
+                <p class="page-subtitle">
+                    <strong th:text="${completedTopics}">0</strong> of <strong th:text="${totalTopics}">18</strong> topics completed across 4 structured modules. Revisit any lesson anytime.
+                </p>
+            </div>
+        </header>
+
+        <!-- Search & Filter Bar -->
+        <section class="card">
+            <form th:action="@{/roadmap}" method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+                <div class="form-group" style="flex:1;min-width:210px;margin-bottom:0;">
+                    <label class="form-label" for="roadmap-search">Search topics</label>
+                    <input id="roadmap-search" name="q" type="search" class="input" th:value="${q}" placeholder="e.g. Streams, Exceptions, Inheritance...">
+                </div>
+
+                <div class="form-group" style="min-width:160px;margin-bottom:0;">
+                    <label class="form-label" for="roadmap-difficulty">Difficulty</label>
+                    <select id="roadmap-difficulty" name="difficulty" class="select">
+                        <option value="">All levels</option>
+                        <option th:each="diff : ${difficulties}"
+                                th:value="${diff.name()}"
+                                th:text="${diff.label}"
+                                th:selected="${selectedDifficulty == diff.name()}"></option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="min-width:160px;margin-bottom:0;">
+                    <label class="form-label" for="roadmap-status">Status</label>
+                    <select id="roadmap-status" name="status" class="select">
+                        <option value="">All statuses</option>
+                        <option value="NOT_STARTED" th:selected="${selectedStatus == 'NOT_STARTED'}">Not started</option>
+                        <option value="IN_PROGRESS" th:selected="${selectedStatus == 'IN_PROGRESS'}">In progress</option>
+                        <option value="COMPLETED" th:selected="${selectedStatus == 'COMPLETED'}">Completed</option>
+                    </select>
+                </div>
+
+                <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;cursor:pointer;font-size:0.9rem;font-weight:600;">
+                    <input type="checkbox" name="bookmarked" value="true" th:checked="${bookmarkedOnly}">
+                    <span>Bookmarked only</span>
+                </label>
+
+                <div style="display:flex;gap:8px;">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    <a th:href="@{/roadmap}" class="btn btn-secondary">Reset</a>
+                </div>
+            </form>
+        </section>
+
+        <div th:if="${#maps.isEmpty(modules)}" class="card empty-state">
+            <h3>No topics matched those filters</h3>
+            <p>Try clearing your search term or switching difficulty/status filters.</p>
+            <a th:href="@{/roadmap}" class="btn btn-primary btn-sm">Show Full Roadmap</a>
+        </div>
+
+        <section th:each="entry : ${modules}" style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <h2 class="page-title" style="font-size:1.3rem;" th:text="${entry.key}">Module Name</h2>
+                <span class="badge badge-neutral" th:text="${#lists.size(entry.value)} + ' topics'">5 topics</span>
+            </div>
+
+            <div class="grid grid-2">
+                <article class="card" th:each="topic : ${entry.value}" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                    <div>
+                        <div class="card-header-row" style="margin-bottom:10px;">
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                <span class="badge"
+                                      th:classappend="${topic.difficulty.name() == 'BEGINNER'} ? ' badge-teal' : (${topic.difficulty.name() == 'INTERMEDIATE'} ? ' badge-gold' : ' badge-coral')"
+                                      th:text="${topic.difficultyLabel}">Beginner</span>
+                                <span class="badge"
+                                      th:classappend="${topic.status == 'COMPLETED'} ? ' badge-success' : (${topic.status == 'IN_PROGRESS'} ? ' badge-gold' : ' badge-neutral')"
+                                      th:text="${topic.status == 'COMPLETED'} ? 'Completed' : (${topic.status == 'IN_PROGRESS'} ? 'In Progress' : 'Not Started')">Status</span>
+                            </div>
+
+                            <button type="button"
+                                    class="btn-icon"
+                                    th:classappend="${topic.bookmarked} ? ' bookmarked' : ''"
+                                    data-bookmark-btn
+                                    data-target-type="TOPIC"
+                                    th:attr="data-target-id=${topic.id},data-bookmark-id=${topic.bookmarkId},aria-pressed=${topic.bookmarked},aria-label=${'Bookmark topic ' + topic.title}">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <h3 class="card-title" style="font-size:1.14rem;">
+                            <a th:href="@{/topics/{slug}(slug=${topic.slug})}" th:text="${topic.title}">Topic Title</a>
+                        </h3>
+                        <p class="muted" style="margin:6px 0 12px;font-size:0.9rem;" th:text="${topic.description}">Description</p>
+
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.82rem;" class="muted">
+                            <span th:text="${topic.estimatedMinutes} + ' min'">15 min</span>
+                            <span th:text="${topic.completedLessonCount} + '/' + ${topic.lessonCount} + ' lessons'">0/2 lessons</span>
+                            <span th:if="${topic.prerequisiteTitle != null}">
+                                Prereq: <a th:href="@{/topics/{slug}(slug=${topic.prerequisiteSlug})}" style="text-decoration:underline;" th:text="${topic.prerequisiteTitle}">Prev</a>
+                            </span>
+                            <span th:if="${topic.bestQuizPercentage != null}" style="color:var(--success-ink);font-weight:700;"
+                                  th:text="'Best quiz: ' + ${topic.bestQuizPercentage} + '%'">Best quiz</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="progress-bar-track" style="margin-bottom:12px;">
+                            <div class="progress-bar-fill" th:style="'width:' + ${topic.completionPercentage()} + '%'"></div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a th:if="${topic.firstLessonId != null}" th:href="@{/lessons/{id}(id=${topic.firstLessonId})}" class="btn btn-primary btn-sm"
+                               th:text="${topic.status == 'COMPLETED'} ? 'Revisit Lessons' : 'Study Lesson'">Study</a>
+                            <a th:href="@{/topics/{slug}(slug=${topic.slug})}" class="btn btn-secondary btn-sm">Topic Overview</a>
+                            <a th:if="${topic.quizId != null}" th:href="@{/practice/{id}(id=${topic.quizId})}" class="btn btn-ghost btn-sm">Quiz</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

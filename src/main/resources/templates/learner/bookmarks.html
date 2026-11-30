@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Bookmarks')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('bookmarks')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Saved Bookmarks</h1>
+                <p class="page-subtitle">Quick access to topics, lessons, and practice questions you marked for review.</p>
+            </div>
+        </header>
+
+        <section class="card">
+            <form th:action="@{/bookmarks}" method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+                <div class="form-group" style="flex:1;min-width:210px;margin-bottom:0;">
+                    <label class="form-label" for="bookmark-search">Search bookmarks</label>
+                    <input id="bookmark-search" name="q" type="search" class="input" th:value="${q}" placeholder="Filter by title or topic...">
+                </div>
+                <div class="form-group" style="min-width:170px;margin-bottom:0;">
+                    <label class="form-label" for="bookmark-type">Category</label>
+                    <select id="bookmark-type" name="type" class="select">
+                        <option value="">All types</option>
+                        <option value="TOPIC" th:selected="${selectedType == 'TOPIC'}">Topics</option>
+                        <option value="LESSON" th:selected="${selectedType == 'LESSON'}">Lessons</option>
+                        <option value="EXERCISE" th:selected="${selectedType == 'EXERCISE'}">Exercises</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a th:href="@{/bookmarks}" class="btn btn-secondary">Reset</a>
+            </form>
+        </section>
+
+        <section th:if="${#lists.isEmpty(bookmarks)}" class="card empty-state">
+            <h3>No bookmarks saved yet</h3>
+            <p>Use the bookmark icon on any roadmap topic, lesson page, or quiz exercise to save it here.</p>
+            <a th:href="@{/roadmap}" class="btn btn-primary btn-sm">Explore Roadmap</a>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(bookmarks)}" class="grid grid-2">
+            <article class="card" th:each="bm : ${bookmarks}" data-bookmark-card style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                <div>
+                    <div class="card-header-row" style="margin-bottom:8px;">
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <span class="badge badge-gold" th:text="${bm.targetType.name()}">TOPIC</span>
+                            <span class="badge badge-neutral" th:text="${bm.badge}">Badge</span>
+                        </div>
+                        <span class="muted" style="font-size:0.78rem;" th:text="${dateFmt.shortDate(bm.createdAt)}">Date</span>
+                    </div>
+                    <h2 class="card-title" th:text="${bm.title}">Title</h2>
+                    <p class="muted" style="margin:4px 0 0;font-size:0.86rem;" th:text="${bm.subtitle}">Subtitle</p>
+                    <p th:if="${bm.note != null}" style="margin:8px 0 0;font-size:0.88rem;" th:text="${bm.note}">Note</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <a th:href="${bm.targetUrl}" class="btn btn-primary btn-sm">Open</a>
+                    <form th:action="@{/bookmarks/{id}/delete(id=${bm.id})}" method="post" style="margin:0;">
+                        <button type="submit"
+                                class="btn btn-ghost btn-sm"
+                                data-bookmark-btn
+                                th:attr="data-target-type=${bm.targetType.name()},data-target-id=${bm.targetId},data-bookmark-id=${bm.id}">
+                            Remove
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

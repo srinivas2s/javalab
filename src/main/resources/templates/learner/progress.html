@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Progress & Review')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('progress')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Progress &amp; Review</h1>
+                <p class="page-subtitle">Real metrics from your completed lessons, quiz attempts, and missed questions.</p>
+            </div>
+        </header>
+
+        <!-- Summary Metric Cards -->
+        <section class="grid grid-4">
+            <article class="card">
+                <span class="badge badge-success">Lessons Completed</span>
+                <div style="font-size:1.75rem;font-weight:800;margin-top:8px;"
+                     th:text="${summary.completedLessons} + '/' + ${summary.totalLessons}">0/26</div>
+                <div class="muted" style="font-size:0.84rem;" th:text="${summary.overallPercentage} + '% of roadmap'">0%</div>
+            </article>
+            <article class="card">
+                <span class="badge badge-coral">Quiz Average</span>
+                <div style="font-size:1.75rem;font-weight:800;margin-top:8px;"
+                     th:text="${summary.totalQuizAttempts > 0} ? ${summary.averageQuizScore} + '%' : '—'">—</div>
+                <div class="muted" style="font-size:0.84rem;"
+                     th:text="${summary.quizzesPassed} + ' quizzes passed (' + ${summary.totalQuizAttempts} + ' runs)'">0 runs</div>
+            </article>
+            <article class="card">
+                <span class="badge badge-gold">Current Streak</span>
+                <div style="font-size:1.75rem;font-weight:800;margin-top:8px;"
+                     th:text="${summary.currentStreakDays} + ' days'">0 days</div>
+                <div class="muted" style="font-size:0.84rem;" th:text="'Best streak: ' + ${summary.bestStreakDays} + ' days'">Best 0</div>
+            </article>
+            <article class="card">
+                <span class="badge badge-teal">Total Study Time</span>
+                <div style="font-size:1.75rem;font-weight:800;margin-top:8px;"
+                     th:text="${summary.totalStudyMinutes} + ' min'">0 min</div>
+                <div class="muted" style="font-size:0.84rem;"
+                     th:text="${summary.todayMinutes} + '/' + ${summary.dailyGoalMinutes} + ' min today'">0/20 today</div>
+            </article>
+        </section>
+
+        <!-- Chart + Missed Questions -->
+        <section class="grid grid-dashboard-mid">
+            <article class="card">
+                <div class="card-header-row">
+                    <h2 class="card-title">7-Day Study Activity</h2>
+                    <span class="badge badge-neutral">Minutes per day</span>
+                </div>
+                <div class="chart-container" th:attr="data-weekly-chart=${weeklyActivityJson}">
+                    <div class="chart-tooltip" role="status" aria-live="polite"></div>
+                    <svg class="weekly-chart-svg" role="img" aria-label="7-day study activity chart"></svg>
+                </div>
+            </article>
+
+            <article class="card">
+                <div class="card-header-row">
+                    <h2 class="card-title">Missed Questions to Revisit</h2>
+                    <a th:href="@{/practice}" class="btn btn-ghost btn-sm">Practice Hub</a>
+                </div>
+                <div th:if="${#lists.isEmpty(summary.missedQuestions)}" class="empty-state">
+                    <h3>No missed questions yet</h3>
+                    <p>When you miss a question on any quiz, it appears here with a direct link to review and retry.</p>
+                </div>
+                <div th:if="${!#lists.isEmpty(summary.missedQuestions)}" style="display:flex;flex-direction:column;gap:10px;">
+                    <div class="card-soft" th:each="mq : ${summary.missedQuestions}">
+                        <div class="muted" style="font-size:0.78rem;font-weight:700;" th:text="${mq.topicTitle} + ' • ' + ${mq.quizTitle}">Topic</div>
+                        <div style="font-size:0.9rem;font-weight:600;margin:4px 0 8px;" th:text="${mq.prompt}">Prompt</div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a th:href="@{/practice/attempts/{id}(id=${mq.lastAttemptId})}" class="btn btn-secondary btn-sm">View Explanation</a>
+                            <a th:href="@{/practice/{id}(id=${mq.quizId})}" class="btn btn-primary btn-sm">Retry Quiz</a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- Topic Performance Table + Quiz History -->
+        <section class="grid grid-dashboard-mid">
+            <article class="card">
+                <h2 class="card-title" style="margin-bottom:14px;">Topic-by-Topic Breakdown</h2>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div class="card-soft" th:each="t : ${summary.topicProgress}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <div style="flex:1;min-width:190px;">
+                            <a th:href="@{/topics/{slug}(slug=${t.slug})}" style="font-weight:700;" th:text="${t.title}">Topic</a>
+                            <div class="muted" style="font-size:0.8rem;"
+                                 th:text="${t.moduleName} + ' • ' + ${t.completedLessonCount} + '/' + ${t.lessonCount} + ' lessons'">Meta</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span th:if="${t.bestQuizPercentage != null}" class="badge badge-teal"
+                                  th:text="'Quiz: ' + ${t.bestQuizPercentage} + '%'">Quiz</span>
+                            <span class="badge"
+                                  th:classappend="${t.status == 'COMPLETED'} ? ' badge-success' : (${t.status == 'IN_PROGRESS'} ? ' badge-gold' : ' badge-neutral')"
+                                  th:text="${t.status == 'COMPLETED'} ? 'Done' : (${t.status == 'IN_PROGRESS'} ? 'Active' : 'Pending')">Done</span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <article class="card">
+                <h2 class="card-title" style="margin-bottom:14px;">Quiz History</h2>
+                <div th:if="${#lists.isEmpty(summary.recentAttempts)}" class="empty-state">
+                    <h3>No completed quizzes yet</h3>
+                    <p>Take your first practice quiz to see scores and timestamps tracked here.</p>
+                    <a th:href="@{/practice}" class="btn btn-primary btn-sm">Explore Quizzes</a>
+                </div>
+                <div th:if="${!#lists.isEmpty(summary.recentAttempts)}" style="display:flex;flex-direction:column;gap:10px;">
+                    <a th:each="att : ${summary.recentAttempts}" th:href="@{/practice/attempts/{id}(id=${att.id})}"
+                       class="card-soft" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                        <div>
+                            <div style="font-weight:700;font-size:0.92rem;" th:text="${att.quizTitle}">Quiz</div>
+                            <div class="muted" style="font-size:0.8rem;"
+                                 th:text="${att.score} + '/' + ${att.totalQuestions} + ' • ' + ${dateFmt.dateTime(att.submittedAt)}">Details</div>
+                        </div>
+                        <span class="badge" th:classappend="${att.passed} ? ' badge-success' : ' badge-coral'"
+                              th:text="${att.percentage} + '%'">80%</span>
+                    </a>
+                </div>
+            </article>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
