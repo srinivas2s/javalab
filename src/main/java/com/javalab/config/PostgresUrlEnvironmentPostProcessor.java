@@ -15,20 +15,26 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Translates standard cloud PostgreSQL connection URIs (DATABASE_URL / POSTGRES_URL / POSTGRES_URL_NON_POOLING)
- * such as postgres://user:pass@host:5432/db?sslmode=require into Spring Boot datasource properties
- * whenever explicit DB_URL is not already configured.
+ * Resolves PostgreSQL datasource configuration from cloud connection URIs
+ * (DATABASE_URL / POSTGRES_URL / POSTGRES_URL_NON_POOLING / DATABASE_URL_UNPOOLED)
+ * or explicit DB_URL, and falls back to an ephemeral in-memory H2 database in
+ * PostgreSQL mode when deployed as a demo without any database link configured.
  */
 public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProcessor {
+
+    private static final String DEMO_H2_URL =
+            "jdbc:h2:mem:javalabdemo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1";
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         if (environment.acceptsProfiles(Profiles.of("local", "test"))) {
             return;
         }
+
         String explicitDbUrl = environment.getProperty("DB_URL");
         if (explicitDbUrl != null && !explicitDbUrl.isBlank()) {
-            if (!explicitDbUrl.startsWith("jdbc:") && (explicitDbUrl.startsWith("postgres://") || explicitDbUrl.startsWith("postgresql://"))) {
+            if (!explicitDbUrl.startsWith("jdbc:")
+                    && (explicitDbUrl.startsWith("postgres://") || explicitDbUrl.startsWith("postgresql://"))) {
                 applyParsedUri(environment, explicitDbUrl);
             }
             return;
@@ -42,9 +48,22 @@ public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProce
         );
         if (candidate != null) {
             applyParsedUri(environment, candidate);
-        } else if ("1".equals(environment.getProperty("VERCEL")) || "true".equalsIgnoreCase(environment.getProperty("VERCEL"))) {
-            System.err.println("[JavaLab Config Error] No PostgreSQL database URL found (DB_URL, POSTGRES_URL, or DATABASE_URL). Configure a cloud PostgreSQL database in Vercel Environment Variables.");
+            return;
         }
+
+        String explicitDbPassword = environment.getProperty("DB_PASSWORD");
+        if (explicitDbPassword != null && !explicitDbPassword.isBlank()) {
+            // Respect explicit local/self-hosted PostgreSQL setup using application.yml defaults
+            return;
+        }
+
+        Map<String, Object> demoFallback = new HashMap<>();
+        demoFallback.put("spring.datasource.url", DEMO_H2_URL);
+        demoFallback.put("spring.datasource.driver-class-name", "org.h2.Driver");
+        demoFallback.put("spring.datasource.username", "sa");
+        demoFallback.put("spring.datasource.password", "");
+        environment.getPropertySources().addFirst(new MapPropertySource("demoH2Fallback", demoFallback));
+        System.out.println("[JavaLab Demo Mode] No PostgreSQL connection configured — booting with in-memory H2 (PostgreSQL mode). Set DB_URL, POSTGRES_URL, or DATABASE_URL for persistent storage.");
     }
 
     private void applyParsedUri(ConfigurableEnvironment environment, String rawUri) {
@@ -91,7 +110,8 @@ public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProce
         }
         String filtered = Arrays.stream(rawQuery.split("&"))
                 .filter(p -> !p.isBlank())
-                .filter(p -> !p.startsWith("pgbouncer=") && !p.startsWith("connection_limit=") && !p.startsWith("schema=") && !p.startsWith("supa="))
+                .filter(p -> !p.startsWith("pgbouncer=") && !p.startsWith("connection_limit=")
+                        && !p.startsWith("schema=") && !p.startsWith("supa="))
                 .collect(Collectors.joining("&"));
         return filtered.isEmpty() ? "" : "?" + filtered;
     }

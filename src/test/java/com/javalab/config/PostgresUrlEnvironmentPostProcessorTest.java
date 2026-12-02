@@ -35,4 +35,25 @@ class PostgresUrlEnvironmentPostProcessorTest {
 
         assertNull(env.getProperty("spring.datasource.url"));
     }
+
+    @Test
+    void fallsBackToEphemeralH2DemoModeWhenNoDatabaseConfigured() {
+        MockEnvironment env = new MockEnvironment();
+
+        processor.postProcessEnvironment(env, new SpringApplication());
+
+        assertTrue(env.getProperty("spring.datasource.url").startsWith("jdbc:h2:mem:javalabdemo"));
+        assertEquals("org.h2.Driver", env.getProperty("spring.datasource.driver-class-name"));
+        assertEquals("sa", env.getProperty("spring.datasource.username"));
+    }
+
+    @Test
+    void preservesDefaultPostgresWhenExplicitDbPasswordProvided() {
+        MockEnvironment env = new MockEnvironment();
+        env.setProperty("DB_PASSWORD", "local-pg-secret");
+
+        processor.postProcessEnvironment(env, new SpringApplication());
+
+        assertNull(env.getProperty("spring.datasource.url"));
+    }
 }
