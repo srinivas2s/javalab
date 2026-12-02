@@ -9,8 +9,10 @@ import org.springframework.core.env.Profiles;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Translates standard cloud PostgreSQL connection URIs (DATABASE_URL / POSTGRES_URL / POSTGRES_URL_NON_POOLING)
@@ -34,11 +36,14 @@ public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
         String candidate = firstNonBlank(
                 environment.getProperty("POSTGRES_URL_NON_POOLING"),
+                environment.getProperty("DATABASE_URL_UNPOOLED"),
                 environment.getProperty("POSTGRES_URL"),
                 environment.getProperty("DATABASE_URL")
         );
         if (candidate != null) {
             applyParsedUri(environment, candidate);
+        } else if ("1".equals(environment.getProperty("VERCEL")) || "true".equalsIgnoreCase(environment.getProperty("VERCEL"))) {
+            System.err.println("[JavaLab Config Error] No PostgreSQL database URL found (DB_URL, POSTGRES_URL, or DATABASE_URL). Configure a cloud PostgreSQL database in Vercel Environment Variables.");
         }
     }
 
@@ -54,13 +59,11 @@ public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProce
                 return;
             }
             int port = uri.getPort() > 0 ? uri.getPort() : 5432;
-            String path = uri.getPath() == null ? "/postgres" : uri.getPath();
-            String query = uri.getRawQuery() != null && !uri.getRawQuery().isBlank()
-                    ? "?" + uri.getRawQuery()
-                    : "";
+            String path = uri.getPath() == null || uri.getPath().isBlank() ? "/postgres" : uri.getPath();
+            String sanitizedQuery = sanitizePgQuery(uri.getRawQuery());
 
             Map<String, Object> overrides = new HashMap<>();
-            overrides.put("spring.datasource.url", "jdbc:postgresql://" + host + ":" + port + path + query);
+            overrides.put("spring.datasource.url", "jdbc:postgresql://" + host + ":" + port + path + sanitizedQuery);
 
             String userInfo = uri.getRawUserInfo();
             if (userInfo != null && !userInfo.isBlank()) {
@@ -80,6 +83,17 @@ public class PostgresUrlEnvironmentPostProcessor implements EnvironmentPostProce
             environment.getPropertySources().addFirst(new MapPropertySource("cloudPostgresUrl", overrides));
         } catch (IllegalArgumentException ignored) {
         }
+    }
+
+    private String sanitizePgQuery(String rawQuery) {
+        if (rawQuery == null || rawQuery.isBlank()) {
+            return "";
+        }
+        String filtered = Arrays.stream(rawQuery.split("&"))
+                .filter(p -> !p.isBlank())
+                .filter(p -> !p.startsWith("pgbouncer=") && !p.startsWith("connection_limit=") && !p.startsWith("schema=") && !p.startsWith("supa="))
+                .collect(Collectors.joining("&"));
+        return filtered.isEmpty() ? "" : "?" + filtered;
     }
 
     private String firstNonBlank(String... values) {

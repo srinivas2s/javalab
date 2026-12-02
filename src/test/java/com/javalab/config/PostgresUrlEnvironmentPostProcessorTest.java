@@ -13,7 +13,7 @@ class PostgresUrlEnvironmentPostProcessorTest {
     @Test
     void translatesCloudPostgresUriIntoSpringDatasourceProperties() {
         MockEnvironment env = new MockEnvironment();
-        env.setProperty("DATABASE_URL", "postgresql://javalab_user:s3cr%23t@ep-cool-123.us-east-2.aws.neon.tech:5432/javalab?sslmode=require");
+        env.setProperty("DATABASE_URL", "postgresql://javalab_user:s3cr%23t@ep-cool-123.us-east-2.aws.neon.tech:5432/javalab?sslmode=require&pgbouncer=true");
 
         processor.postProcessEnvironment(env, new SpringApplication());
 

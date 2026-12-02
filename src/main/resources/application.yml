@@ -7,6 +7,10 @@ spring:
     username: ${DB_USERNAME:javalab}
     password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 15000
 
   jpa:
     open-in-view: false
