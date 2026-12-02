@@ -9,6 +9,7 @@ JavaLab is a full-stack, server-rendered SaaS learning platform built with **Jav
 - **18-Topic Java Roadmap (4 Modules)**: Searchable and filterable by difficulty (`Beginner`, `Intermediate`, `Advanced`), progress status, and bookmarks, with prerequisite guidance.
 - **Interactive Lessons**: Clear learning objectives, copyable syntax-highlighted Java 21 code examples, inline Quick Knowledge Checks, lesson completion persistence, and prev/next navigation.
 - **Practice Quizzes (4 Exercise Types)**: One-question-at-a-time runner supporting `Multiple Choice`, `Predict the Output`, `Find the Error`, and `Short Answer`, with keyboard shortcuts, full answer explanations, retry support, and historical attempt review.
+- **Java 21 & DSA Playground**: Write, compile, and run live Java 21 code with custom `stdin` in an isolated bounded JVM subprocess, or solve 8 curated DSA challenges (`Two Sum`, `Valid Parentheses`, `Valid Palindrome`, `Binary Search`, `Merge Two Sorted Arrays`, `Maximum Subarray`, `Longest Unique Substring`, `Group Anagrams`) with automated test-case verification and saved submissions.
 - **Progress, Bookmarks & Preferences**: Real missed-question review, topic/lesson/exercise bookmarks, and persistent profile preferences (display name, learning goal, daily study target, Light/Dark theme).
 
 ## Prerequisites
@@ -86,6 +87,7 @@ Interactive OpenAPI documentation is available in the `local` profile at `/swagg
 - `GET /api/topics`, `GET /api/topics/{id}` — List/filter roadmap topics and topic details
 - `GET /api/lessons/{id}`, `POST /api/lessons/{id}/complete`, `POST /api/lessons/{id}/knowledge-check` — Study and complete lessons
 - `GET /api/quizzes/{id}`, `POST /api/quizzes/{id}/attempts`, `GET /api/quizzes/attempts/{attemptId}` — Quiz questions, graded submission, and attempt review
+- `GET /api/playground/problems`, `GET /api/playground/problems/{slug}`, `POST /api/playground/run`, `POST /api/playground/problems/{slug}/submit` — Live Java 21 sandbox and DSA test-case verification
 - `GET /api/progress` — Real persisted learner metrics, 7-day activity, and review picks
 - `GET /api/bookmarks`, `POST /api/bookmarks`, `DELETE /api/bookmarks/{id}` — Manage topic/lesson/exercise bookmarks
 - `GET /api/profile`, `PUT /api/profile`, `PATCH /api/profile/theme` — Manage profile preferences and theme

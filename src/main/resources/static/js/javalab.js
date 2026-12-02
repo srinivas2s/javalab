@@ -760,6 +760,206 @@
         renderQuestion();
     }
 
+    /* ----------------------------------------------------------------------
+       8. Java 21 & DSA Playground Workspace
+       ---------------------------------------------------------------------- */
+    function initPlayground() {
+        const workspace = document.getElementById('playground-workspace');
+        if (!workspace) return;
+
+        const mode = workspace.dataset.mode || 'dsa';
+        const slug = workspace.dataset.slug || '';
+        const editor = document.getElementById('playground-editor');
+        const starterTemplate = document.getElementById('playground-starter-template');
+        const stdinEl = document.getElementById('playground-stdin');
+        const runBtn = document.getElementById('playground-run-btn');
+        const resetBtn = document.getElementById('playground-reset-btn');
+        const copyBtn = document.getElementById('playground-copy-btn');
+        const badgeEl = document.getElementById('playground-run-badge');
+        const outputBody = document.getElementById('playground-output-body');
+        if (!editor || !runBtn || !outputBody) return;
+
+        const SANDBOX_PRESETS = {
+            hello: {
+                code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var topics = List.of("Syntax", "OOP", "Collections", "Streams");\n        System.out.println("Hello from JavaLab 21 Playground!");\n        topics.stream()\n              .map(String::toUpperCase)\n              .forEach(System.out::println);\n    }\n}`,
+                stdin: ''
+            },
+            scanner: {
+                code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.hasNextInt() ? sc.nextInt() : 0;\n        int sum = 0;\n        for (int i = 0; i < n && sc.hasNextInt(); i++) {\n            sum += sc.nextInt();\n        }\n        System.out.println("Sum = " + sum);\n    }\n}`,
+                stdin: '4\n10 20 30 40'
+            },
+            hashmap: {
+                code: `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String[] words = {"java", "spring", "java", "dsa", "spring", "java"};\n        Map<String, Integer> freq = new LinkedHashMap<>();\n        for (String w : words) {\n            freq.merge(w, 1, Integer::sum);\n        }\n        System.out.println(freq);\n    }\n}`,
+                stdin: ''
+            },
+            recursion: {
+                code: `public class Main {\n    static int binarySearch(int[] arr, int target, int lo, int hi) {\n        if (lo > hi) return -1;\n        int mid = lo + (hi - lo) / 2;\n        if (arr[mid] == target) return mid;\n        return arr[mid] < target\n                ? binarySearch(arr, target, mid + 1, hi)\n                : binarySearch(arr, target, lo, mid - 1);\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {2, 5, 8, 12, 16, 23, 38};\n        System.out.println("Index of 16: " + binarySearch(nums, 16, 0, nums.length - 1));\n    }\n}`,
+                stdin: ''
+            }
+        };
+
+        document.querySelectorAll('[data-sandbox-preset]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const preset = SANDBOX_PRESETS[btn.dataset.sandboxPreset];
+                if (!preset) return;
+                editor.value = preset.code;
+                if (stdinEl) stdinEl.value = preset.stdin;
+                showToast('Loaded preset template');
+            });
+        });
+
+        editor.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = editor.selectionStart;
+                const end = editor.selectionEnd;
+                editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+                editor.selectionStart = editor.selectionEnd = start + 4;
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runBtn.click();
+            }
+        });
+
+        if (resetBtn && starterTemplate) {
+            resetBtn.addEventListener('click', () => {
+                editor.value = starterTemplate.value;
+                showToast('Editor reset to starter template');
+            });
+        }
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(editor.value);
+                    showToast('Code copied to clipboard');
+                } catch (_) {
+                    showToast('Copy failed');
+                }
+            });
+        }
+
+        function appendPre(parent, labelText, text) {
+            if (!text) return;
+            const lbl = document.createElement('div');
+            lbl.className = 'muted';
+            lbl.style.cssText = 'font-size:0.78rem;font-weight:700;margin-top:10px;';
+            lbl.textContent = labelText;
+            const pre = document.createElement('pre');
+            pre.className = 'console-pre';
+            pre.textContent = text;
+            parent.appendChild(lbl);
+            parent.appendChild(pre);
+        }
+
+        async function runCode() {
+            const origLabel = runBtn.textContent;
+            runBtn.disabled = true;
+            runBtn.textContent = 'Running...';
+            badgeEl.className = 'badge badge-gold';
+            badgeEl.textContent = 'Compiling & Running...';
+
+            try {
+                if (mode === 'sandbox') {
+                    const res = await apiFetch('/api/playground/run', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            code: editor.value,
+                            stdin: stdinEl ? stdinEl.value : ''
+                        })
+                    });
+                    const r = res.data;
+                    badgeEl.className = 'badge ' + (r.success ? 'badge-success' : 'badge-danger');
+                    badgeEl.textContent = `${r.status} • ${r.executionMs} ms`;
+                    outputBody.textContent = '';
+
+                    if (r.success && !r.stdout && !r.stderr) {
+                        const okNote = document.createElement('p');
+                        okNote.className = 'muted';
+                        okNote.style.margin = '0';
+                        okNote.textContent = 'Program compiled and exited cleanly with no output.';
+                        outputBody.appendChild(okNote);
+                    } else {
+                        appendPre(outputBody, 'Standard Output (stdout)', r.stdout);
+                        appendPre(outputBody, 'Compiler / Error Output (stderr)', r.stderr);
+                    }
+                } else {
+                    const res = await apiFetch('/api/playground/problems/' + encodeURIComponent(slug) + '/submit', {
+                        method: 'POST',
+                        body: JSON.stringify({ code: editor.value })
+                    });
+                    const r = res.data;
+                    badgeEl.className = 'badge ' + (r.allPassed ? 'badge-success' : 'badge-coral');
+                    badgeEl.textContent = `${r.status} (${r.passedTests}/${r.totalTests}) • ${r.executionMs} ms`;
+
+                    outputBody.textContent = '';
+                    const summary = document.createElement('div');
+                    summary.className = 'alert ' + (r.allPassed ? 'alert-success' : 'alert-error');
+                    summary.style.marginBottom = '10px';
+                    summary.textContent = r.allPassed
+                        ? `All ${r.totalTests} test cases passed! Solution saved.`
+                        : (r.compilerOutput ? 'Compilation or runtime error — see details below.' : `${r.passedTests} of ${r.totalTests} test cases passed.`);
+                    outputBody.appendChild(summary);
+
+                    if (r.allPassed) {
+                        const probBadge = document.getElementById('dsa-problem-status');
+                        if (probBadge) {
+                            probBadge.className = 'badge badge-success';
+                            probBadge.textContent = 'SOLVED';
+                        }
+                        showToast('Challenge solved!');
+                    }
+
+                    appendPre(outputBody, 'Compiler / Runtime Output', r.compilerOutput);
+                    appendPre(outputBody, 'Debug Stdout', r.debugStdout);
+
+                    (r.testCases || []).forEach(tc => {
+                        const card = document.createElement('div');
+                        card.className = 'test-case-card ' + (tc.passed ? 'pass' : 'fail');
+
+                        const row = document.createElement('div');
+                        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';
+                        const title = document.createElement('strong');
+                        title.textContent = `Test Case ${tc.caseNumber}`;
+                        const badge = document.createElement('span');
+                        badge.className = 'badge ' + (tc.passed ? 'badge-success' : 'badge-danger');
+                        badge.textContent = tc.passed ? 'PASS' : 'FAIL';
+                        row.appendChild(title);
+                        row.appendChild(badge);
+                        card.appendChild(row);
+
+                        const details = document.createElement('div');
+                        details.style.cssText = "font-family:'JetBrains Mono',monospace;font-size:0.8rem;";
+                        const inLine = document.createElement('div');
+                        inLine.textContent = 'Input: ' + tc.input;
+                        const expLine = document.createElement('div');
+                        expLine.textContent = 'Expected: ' + tc.expected;
+                        const actLine = document.createElement('div');
+                        actLine.textContent = 'Actual: ' + tc.actual;
+                        details.appendChild(inLine);
+                        details.appendChild(expLine);
+                        details.appendChild(actLine);
+                        card.appendChild(details);
+                        outputBody.appendChild(card);
+                    });
+                }
+            } catch (err) {
+                badgeEl.className = 'badge badge-danger';
+                badgeEl.textContent = 'Error';
+                outputBody.textContent = '';
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-error';
+                alert.textContent = err.message;
+                outputBody.appendChild(alert);
+            } finally {
+                runBtn.disabled = false;
+                runBtn.textContent = origLabel;
+            }
+        }
+
+        runBtn.addEventListener('click', runCode);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         initMobileNav();
         initThemeToggles();
@@ -768,5 +968,6 @@
         initLessonInteractions();
         initWeeklyCharts();
         initQuizRunner();
+        initPlayground();
     });
 })();

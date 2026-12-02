@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${currentTheme}">
+<head th:replace="~{fragments/layout :: head('Java & DSA Playground')}"></head>
+<body data-authenticated="true">
+
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: drawerBackdrop}"></div>
+    <aside th:replace="~{fragments/layout :: sidebar('playground')}"></aside>
+
+    <div class="main-area">
+        <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Java 21 &amp; DSA Playground</h1>
+                <p class="page-subtitle">
+                    Compile and run live Java 21 code or solve curated Data Structures &amp; Algorithms challenges
+                    (<strong th:text="${solvedProblems} + '/' + ${totalProblems}">0/8</strong> solved).
+                </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a th:href="@{/playground(mode='dsa')}"
+                   th:class="${mode == 'dsa'} ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">
+                    DSA Challenges
+                </a>
+                <a th:href="@{/playground(mode='sandbox')}"
+                   th:class="${mode == 'sandbox'} ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">
+                    Free Java Sandbox
+                </a>
+            </div>
+        </header>
+
+        <!-- DSA Problem Switcher Strip -->
+        <section th:if="${mode == 'dsa'}" class="card">
+            <div class="card-header-row" style="flex-wrap:wrap;margin-bottom:12px;">
+                <h2 class="card-title">DSA Problem Set</h2>
+                <form th:action="@{/playground}" method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="hidden" name="mode" value="dsa">
+                    <select name="difficulty" class="select" style="min-height:36px;width:auto;" aria-label="Filter DSA difficulty">
+                        <option value="">All levels</option>
+                        <option value="EASY" th:selected="${selectedDifficulty == 'EASY'}">Easy</option>
+                        <option value="MEDIUM" th:selected="${selectedDifficulty == 'MEDIUM'}">Medium</option>
+                    </select>
+                    <select name="status" class="select" style="min-height:36px;width:auto;" aria-label="Filter DSA status">
+                        <option value="">All status</option>
+                        <option value="SOLVED" th:selected="${selectedStatus == 'SOLVED'}">Solved</option>
+                        <option value="UNSOLVED" th:selected="${selectedStatus == 'UNSOLVED'}">Unsolved</option>
+                    </select>
+                    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+                </form>
+            </div>
+
+            <div class="dsa-chip-row">
+                <a th:each="prob : ${problems}"
+                   th:href="@{/playground/{slug}(slug=${prob.slug})}"
+                   class="dsa-chip"
+                   th:classappend="${activeProblem != null && activeProblem.slug == prob.slug} ? ' active' : ''">
+                    <span class="dsa-chip-dot"
+                          th:classappend="${prob.status == 'SOLVED'} ? ' solved' : (${prob.status == 'ATTEMPTED'} ? ' attempted' : '')"></span>
+                    <span th:text="${prob.sortOrder} + '. ' + ${prob.title}">1. Two Sum</span>
+                    <span class="badge"
+                          th:classappend="${prob.difficulty == 'EASY'} ? ' badge-success' : ' badge-gold'"
+                          th:text="${prob.difficulty}">EASY</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Split-Pane Coding Workspace -->
+        <section class="playground-grid"
+                 id="playground-workspace"
+                 th:attr="data-mode=${mode},data-slug=${activeProblem != null ? activeProblem.slug : ''}">
+
+            <!-- Left Pane: Problem Description (DSA) OR Starter Templates + Stdin (Sandbox) -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+                <article class="card" th:if="${mode == 'dsa' && activeProblem != null}">
+                    <div class="card-header-row" style="flex-wrap:wrap;margin-bottom:10px;">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <span class="badge badge-teal" th:text="${activeProblem.category}">Arrays</span>
+                            <span class="badge"
+                                  th:classappend="${activeProblem.difficulty == 'EASY'} ? ' badge-success' : ' badge-gold'"
+                                  th:text="${activeProblem.difficulty}">EASY</span>
+                            <span id="dsa-problem-status" class="badge"
+                                  th:classappend="${activeProblem.status == 'SOLVED'} ? ' badge-success' : (${activeProblem.status == 'ATTEMPTED'} ? ' badge-coral' : ' badge-neutral')"
+                                  th:text="${activeProblem.status}">UNSOLVED</span>
+                        </div>
+                        <span class="muted" style="font-size:0.82rem;" th:text="${activeProblem.estimatedMinutes} + ' min'">15 min</span>
+                    </div>
+
+                    <h2 class="page-title" style="font-size:1.35rem;" th:text="${activeProblem.title}">Problem Title</h2>
+                    <p style="margin:10px 0 16px;color:var(--text-secondary);" th:text="${activeProblem.description}">Description</p>
+
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        <div class="card-soft" th:each="ex, st : ${activeProblem.examples}">
+                            <div class="muted" style="font-size:0.78rem;font-weight:700;" th:text="'Example ' + ${st.count}">Example 1</div>
+                            <div style="font-family:'JetBrains Mono',monospace;font-size:0.84rem;margin-top:4px;">
+                                <div><strong>Input:</strong> <span th:text="${ex.input}">input</span></div>
+                                <div><strong>Output:</strong> <span th:text="${ex.output}">output</span></div>
+                            </div>
+                            <p class="muted" style="margin:6px 0 0;font-size:0.82rem;" th:text="${ex.explanation}">Explanation</p>
+                        </div>
+                    </div>
+
+                    <details style="margin-top:14px;">
+                        <summary style="cursor:pointer;font-weight:700;color:var(--accent-ink);font-size:0.9rem;">
+                            Show Algorithm Hint
+                        </summary>
+                        <p class="muted" style="margin:8px 0 0;font-size:0.88rem;" th:text="${activeProblem.hintText}">Hint</p>
+                    </details>
+                </article>
+
+                <article class="card" th:if="${mode == 'dsa' && activeProblem != null}">
+                    <h3 class="card-title" style="margin-bottom:10px;">Recent Submissions</h3>
+                    <div id="dsa-submissions-list">
+                        <div th:if="${#lists.isEmpty(activeProblem.recentSubmissions)}" class="empty-state" style="padding:18px;">
+                            <p style="margin:0;">No runs yet. Implement <code>Solution</code> and click <strong>Run &amp; Test Solution</strong>.</p>
+                        </div>
+                        <div th:if="${!#lists.isEmpty(activeProblem.recentSubmissions)}" style="display:flex;flex-direction:column;gap:8px;">
+                            <div class="card-soft" th:each="sub : ${activeProblem.recentSubmissions}"
+                                 style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                                <div>
+                                    <span class="badge"
+                                          th:classappend="${sub.status == 'PASSED'} ? ' badge-success' : ' badge-coral'"
+                                          th:text="${sub.status}">PASSED</span>
+                                    <span class="muted" style="font-size:0.82rem;margin-left:6px;"
+                                          th:text="${sub.passedTests} + '/' + ${sub.totalTests} + ' tests • ' + ${sub.executionMs} + ' ms'">4/4</span>
+                                </div>
+                                <span class="muted" style="font-size:0.78rem;" th:text="${dateFmt.dateTime(sub.submittedAt)}">Date</span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" th:if="${mode == 'sandbox'}">
+                    <span class="badge badge-gold">Free Sandbox Mode</span>
+                    <h2 class="page-title" style="font-size:1.35rem;margin-top:8px;">Experiment with Java 21</h2>
+                    <p class="muted" style="margin:6px 0 14px;font-size:0.92rem;">
+                        Compile and execute any self-contained Java class in a 3-second isolated JVM sandbox. Load a starter template or test custom standard input below.
+                    </p>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                        <button type="button" class="btn btn-secondary btn-sm" data-sandbox-preset="hello">Streams &amp; List</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-sandbox-preset="scanner">Scanner Input</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-sandbox-preset="hashmap">HashMap Counter</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-sandbox-preset="recursion">Binary Search</button>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="playground-stdin">Standard Input (stdin)</label>
+                        <textarea id="playground-stdin" class="textarea" rows="4"
+                                  style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;"
+                                  placeholder="Optional input read by Scanner(System.in)..."></textarea>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Right Pane: Java Code Editor + Live Output / Test Case Runner -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+                <article class="code-card" style="margin:0;">
+                    <div class="code-card-header">
+                        <span th:text="${mode == 'dsa'} ? 'Solution.java (Java 21)' : 'Main.java (Java 21)'">Solution.java</span>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" id="playground-reset-btn" class="copy-code-btn">Reset Code</button>
+                            <button type="button" id="playground-copy-btn" class="copy-code-btn">Copy</button>
+                        </div>
+                    </div>
+
+                    <textarea id="playground-editor"
+                              class="code-editor-textarea"
+                              spellcheck="false"
+                              aria-label="Java code editor"
+                              th:text="${mode == 'dsa' && activeProblem != null ? activeProblem.savedCode : defaultScratchpad}"></textarea>
+
+                    <textarea id="playground-starter-template" hidden
+                              th:text="${mode == 'dsa' && activeProblem != null ? activeProblem.starterCode : defaultScratchpad}"></textarea>
+
+                    <div class="code-editor-footer">
+                        <span class="muted" style="font-size:0.78rem;">Shortcut: <strong>Ctrl + Enter</strong> to run • <strong>Tab</strong> inserts 4 spaces</span>
+                        <button type="button" id="playground-run-btn" class="btn btn-accent btn-sm"
+                                th:text="${mode == 'dsa'} ? 'Run &amp; Test Solution' : 'Run Java Code'">
+                            Run Code
+                        </button>
+                    </div>
+                </article>
+
+                <article class="card" id="playground-output-card" aria-live="polite">
+                    <div class="card-header-row" style="margin-bottom:10px;">
+                        <h3 class="card-title">Execution Output</h3>
+                        <span id="playground-run-badge" class="badge badge-neutral">Ready</span>
+                    </div>
+
+                    <div id="playground-output-body">
+                        <p class="muted" style="margin:0;font-size:0.9rem;">
+                            Click <strong th:text="${mode == 'dsa'} ? 'Run &amp; Test Solution' : 'Run Java Code'">Run</strong> to compile and execute with Java 21.
+                        </p>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

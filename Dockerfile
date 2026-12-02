@@ -10,7 +10,7 @@ RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw dependency:go-offline -B
 COPY src src
 RUN ./mvnw package -DskipTests -B
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:21-jdk-alpine AS runtime
 WORKDIR /app
 
 RUN addgroup -S javalab && adduser -S javalab -G javalab
