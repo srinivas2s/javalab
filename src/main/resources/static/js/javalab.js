@@ -139,7 +139,6 @@
                             method: 'PATCH',
                             body: JSON.stringify({ theme: next.toUpperCase() })
                         });
-                        showToast('Theme saved: ' + (next === 'dark' ? 'Dark' : 'Light'));
                     } catch (err) {
                         showToast(err.message);
                     }
