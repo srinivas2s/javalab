@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.EnumSet;
@@ -33,6 +34,7 @@ class CurriculumSeedAndFlywayIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private LessonProgressRepository lessonProgressRepository;
     @Autowired private QuizAttemptRepository quizAttemptRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
     void seedsCompleteCurriculumIdempotentlyWithoutFakeLearnerActivity() {
@@ -63,5 +65,10 @@ class CurriculumSeedAndFlywayIntegrationTest {
         assertEquals(0, userRepository.count());
         assertEquals(0, lessonProgressRepository.count());
         assertEquals(0, quizAttemptRepository.count());
+
+        // Flyway V2 Spring Session JDBC tables exist and are queryable
+        Integer sessionCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM spring_session", Integer.class);
+        assertNotNull(sessionCount);
+        assertTrue(sessionCount >= 0);
     }
 }

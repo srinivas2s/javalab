@@ -1,0 +1,10 @@
+target/
+.local-data/
+.git/
+.env
+.env.local
+*.log
+*.mv.db
+*.trace.db
+.idea/
+.vscode/

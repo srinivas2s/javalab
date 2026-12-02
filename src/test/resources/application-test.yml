@@ -13,6 +13,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  session:
+    store-type: none
+
 javalab:
   demo:
     enabled: false

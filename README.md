@@ -55,6 +55,20 @@ JAVALAB_DEMO_NAME="Alex Rivera"
 
 Then visit `http://localhost:8080`.
 
+## Deploying to Vercel (Container Runtime)
+
+JavaLab includes a multi-stage [Dockerfile](Dockerfile) and [vercel.json](vercel.json) (`"framework": "container"`) so Vercel can build and run the Spring Boot application on Fluid Compute, along with `spring-session-jdbc` (`V2__spring_session.sql`) so learner sessions persist across scale-to-zero container restarts.
+
+1. Provision a managed PostgreSQL database (for example **Neon**, **Supabase**, or **Vercel Marketplace Postgres**).
+2. Import the Git repository in Vercel (or run `vercel --prod` after installing Vercel CLI).
+3. Set these **Environment Variables** in your Vercel Project Settings:
+   - `DB_URL` — `jdbc:postgresql://<host>:5432/<dbname>?sslmode=require`
+   - `DB_USERNAME` — database user
+   - `DB_PASSWORD` — database password
+4. Deploy. Flyway automatically applies `V1__init_schema.sql` and `V2__spring_session.sql`, and seeds the starter curriculum on startup.
+
+*(The same `Dockerfile` also deploys cleanly on always-on JVM container platforms such as Render, Railway, or Fly.io if you prefer zero serverless cold starts.)*
+
 ## Running Automated Tests & Build
 
 ```bash
