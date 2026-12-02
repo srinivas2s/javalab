@@ -204,6 +204,32 @@ button, input, select, textarea {
     z-index: 40;
 }
 
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sidebar-close-btn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+}
+
+.sidebar-reopen-bar {
+    display: none;
+}
+
+body.sidebar-collapsed .sidebar {
+    display: none;
+}
+
+body.sidebar-collapsed .sidebar-reopen-bar {
+    display: flex;
+    align-items: center;
+}
+
 .brand {
     display: inline-flex;
     align-items: center;
@@ -1087,6 +1113,42 @@ button, input, select, textarea {
     align-items: start;
 }
 
+.playground-right-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.play-run-chip {
+    background: var(--accent) !important;
+    border-color: transparent !important;
+    color: #FFFFFF !important;
+}
+
+.play-run-chip:hover {
+    background: var(--accent-hover) !important;
+}
+
+body.playground-only #dsa-catalog-card,
+body.playground-only #playground-left-pane {
+    display: none !important;
+}
+
+body.playground-only .playground-grid {
+    grid-template-columns: 1fr;
+}
+
+body.playground-only .playground-right-pane {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 18px;
+    align-items: start;
+}
+
+body.playground-only .code-editor-textarea {
+    min-height: 520px;
+}
+
 .dsa-chip-row {
     display: flex;
     gap: 10px;
@@ -1225,8 +1287,17 @@ button, input, select, textarea {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .grid-3, .grid-dashboard-top, .grid-dashboard-mid, .hero-grid, .playground-grid {
+    .grid-3, .grid-dashboard-top, .grid-dashboard-mid, .hero-grid, .playground-grid, body.playground-only .playground-right-pane {
         grid-template-columns: 1fr;
+    }
+
+    .sidebar-close-btn,
+    body.sidebar-collapsed .sidebar-reopen-bar {
+        display: none;
+    }
+
+    body.sidebar-collapsed .sidebar {
+        display: flex;
     }
 }
 

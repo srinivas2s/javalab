@@ -9,6 +9,7 @@
 
     <div class="main-area">
         <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+        <div th:replace="~{fragments/layout :: sidebarReopenBar}"></div>
 
         <header class="page-header">
             <div>
@@ -18,7 +19,7 @@
                     (<strong th:text="${solvedProblems} + '/' + ${totalProblems}">0/8</strong> solved).
                 </p>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <a th:href="@{/playground(mode='dsa')}"
                    th:class="${mode == 'dsa'} ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">
                     DSA Challenges
@@ -27,11 +28,14 @@
                    th:class="${mode == 'sandbox'} ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'">
                     Free Java Sandbox
                 </a>
+                <button type="button" id="playground-focus-btn" class="btn btn-accent btn-sm" aria-pressed="false">
+                    Playground Only
+                </button>
             </div>
         </header>
 
         <!-- DSA Problem Switcher Strip -->
-        <section th:if="${mode == 'dsa'}" class="card">
+        <section th:if="${mode == 'dsa'}" id="dsa-catalog-card" class="card">
             <div class="card-header-row" style="flex-wrap:wrap;margin-bottom:12px;">
                 <h2 class="card-title">DSA Problem Set</h2>
                 <form th:action="@{/playground}" method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -71,7 +75,7 @@
                  th:attr="data-mode=${mode},data-slug=${activeProblem != null ? activeProblem.slug : ''}">
 
             <!-- Left Pane: Problem Description (DSA) OR Starter Templates + Stdin (Sandbox) -->
-            <div style="display:flex;flex-direction:column;gap:16px;">
+            <div id="playground-left-pane" style="display:flex;flex-direction:column;gap:16px;">
                 <article class="card" th:if="${mode == 'dsa' && activeProblem != null}">
                     <div class="card-header-row" style="flex-wrap:wrap;margin-bottom:10px;">
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -154,11 +158,12 @@
             </div>
 
             <!-- Right Pane: Java Code Editor + Live Output / Test Case Runner -->
-            <div style="display:flex;flex-direction:column;gap:16px;">
+            <div id="playground-right-pane" class="playground-right-pane">
                 <article class="code-card" style="margin:0;">
                     <div class="code-card-header">
                         <span th:text="${mode == 'dsa'} ? 'Solution.java (Java 21)' : 'Main.java (Java 21)'">Solution.java</span>
-                        <div style="display:flex;gap:8px;align-items:center;">
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <button type="button" id="playground-top-run-btn" class="copy-code-btn play-run-chip">&#9654; Run</button>
                             <button type="button" id="playground-reset-btn" class="copy-code-btn">Reset Code</button>
                             <button type="button" id="playground-copy-btn" class="copy-code-btn">Copy</button>
                         </div>

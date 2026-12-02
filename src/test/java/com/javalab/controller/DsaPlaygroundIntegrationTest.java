@@ -67,7 +67,11 @@ class DsaPlaygroundIntegrationTest {
         mockMvc.perform(get("/playground").cookie(regCookie))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Java 21 &amp; DSA Playground")))
-                .andExpect(content().string(containsString("Two Sum")));
+                .andExpect(content().string(containsString("Two Sum")))
+                .andExpect(content().string(containsString("sidebar-collapse-btn")))
+                .andExpect(content().string(containsString("sidebar-expand-btn")))
+                .andExpect(content().string(containsString("playground-focus-btn")))
+                .andExpect(content().string(containsString("playground-top-run-btn")));
 
         mockMvc.perform(get("/playground").param("mode", "sandbox").cookie(regCookie))
                 .andExpect(status().isOk())

@@ -50,12 +50,42 @@
     }
 
     /* ----------------------------------------------------------------------
-       1. Mobile Sidebar Drawer
+       1. Mobile Sidebar Drawer + Desktop Collapsible Sidebar
        ---------------------------------------------------------------------- */
     function initMobileNav() {
         const toggleBtn = document.getElementById('mobile-menu-toggle');
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('drawer-backdrop');
+        const collapseBtn = document.getElementById('sidebar-collapse-btn');
+        const expandBtn = document.getElementById('sidebar-expand-btn');
+
+        function setDesktopCollapsed(collapsed) {
+            document.body.classList.toggle('sidebar-collapsed', collapsed);
+            try { localStorage.setItem('javalab-sidebar-collapsed', collapsed ? 'true' : 'false'); } catch (_) {}
+        }
+
+        try {
+            if (localStorage.getItem('javalab-sidebar-collapsed') === 'true') {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        } catch (_) {}
+
+        if (collapseBtn) {
+            collapseBtn.addEventListener('click', () => {
+                if (window.innerWidth < 1024 && sidebar && backdrop && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    backdrop.classList.remove('open');
+                    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+                } else {
+                    setDesktopCollapsed(true);
+                }
+            });
+        }
+
+        if (expandBtn) {
+            expandBtn.addEventListener('click', () => setDesktopCollapsed(false));
+        }
+
         if (!toggleBtn || !sidebar || !backdrop) return;
 
         function setOpen(open) {
@@ -773,11 +803,29 @@
         const starterTemplate = document.getElementById('playground-starter-template');
         const stdinEl = document.getElementById('playground-stdin');
         const runBtn = document.getElementById('playground-run-btn');
+        const topRunBtn = document.getElementById('playground-top-run-btn');
+        const focusBtn = document.getElementById('playground-focus-btn');
         const resetBtn = document.getElementById('playground-reset-btn');
         const copyBtn = document.getElementById('playground-copy-btn');
         const badgeEl = document.getElementById('playground-run-badge');
         const outputBody = document.getElementById('playground-output-body');
         if (!editor || !runBtn || !outputBody) return;
+
+        let prevSidebarCollapsed = null;
+        if (focusBtn) {
+            focusBtn.addEventListener('click', () => {
+                const nextFocus = !document.body.classList.contains('playground-only');
+                document.body.classList.toggle('playground-only', nextFocus);
+                focusBtn.setAttribute('aria-pressed', String(nextFocus));
+                focusBtn.textContent = nextFocus ? 'Exit Focus Mode' : 'Playground Only';
+                if (nextFocus) {
+                    prevSidebarCollapsed = document.body.classList.contains('sidebar-collapsed');
+                    document.body.classList.add('sidebar-collapsed');
+                } else if (prevSidebarCollapsed === false) {
+                    document.body.classList.remove('sidebar-collapsed');
+                }
+            });
+        }
 
         const SANDBOX_PRESETS = {
             hello: {
@@ -855,6 +903,7 @@
         async function runCode() {
             const origLabel = runBtn.textContent;
             runBtn.disabled = true;
+            if (topRunBtn) topRunBtn.disabled = true;
             runBtn.textContent = 'Running...';
             badgeEl.className = 'badge badge-gold';
             badgeEl.textContent = 'Compiling & Running...';
@@ -953,11 +1002,15 @@
                 outputBody.appendChild(alert);
             } finally {
                 runBtn.disabled = false;
+                if (topRunBtn) topRunBtn.disabled = false;
                 runBtn.textContent = origLabel;
             }
         }
 
         runBtn.addEventListener('click', runCode);
+        if (topRunBtn) {
+            topRunBtn.addEventListener('click', runCode);
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {

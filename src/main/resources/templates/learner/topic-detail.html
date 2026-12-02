@@ -9,6 +9,7 @@
 
     <div class="main-area">
         <div th:replace="~{fragments/layout :: mobileTopbar}"></div>
+        <div th:replace="~{fragments/layout :: sidebarReopenBar}"></div>
 
         <nav aria-label="Breadcrumb" style="font-size:0.86rem;" class="muted">
             <a th:href="@{/roadmap}">Roadmap</a> / <span th:text="${detail.topic.moduleName}">Module</span> / <strong th:text="${detail.topic.title}">Topic</strong>
